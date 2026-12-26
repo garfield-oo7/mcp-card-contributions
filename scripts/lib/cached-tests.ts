@@ -76,6 +76,17 @@ export function matchesTestPath(file: string, filters: Array<string>) {
   );
 }
 
+export async function shardedTestFiles(root: string, shard: string) {
+  const match = /^(\d+)\/(\d+)$/.exec(shard);
+  const index = Number(match?.[1]);
+  const count = Number(match?.[2]);
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(count) || index < 1 || index > count) {
+    throw new Error("Shard must be index/count with 1 <= index <= count");
+  }
+  const { discoverShard } = await import("./sharded-tests.ts");
+  return discoverShard(root, shard);
+}
+
 // The request arrives as a file because Linux caps one environment string at 128 KiB, which the
 // checkout's full test list nearly fills.
 export function cachedTestTasks(

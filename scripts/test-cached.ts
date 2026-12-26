@@ -10,8 +10,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { matchesTestPath, readRunSummary } from "./lib/cached-tests.ts";
-import { shardedTestFiles } from "./lib/sharded-tests.ts";
+import { matchesTestPath, readRunSummary, shardedTestFiles } from "./lib/cached-tests.ts";
 
 const root = NodePath.resolve(import.meta.dirname, "..");
 const { values, positionals } = NodeUtil.parseArgs({

@@ -3,7 +3,7 @@ import { expect, it } from "vite-plus/test";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
-import { shardedTestFiles } from "./sharded-tests.ts";
+import { shardedTestFiles } from "./cached-tests.ts";
 
 it("uses the configured sequencer and discovers every file exactly once", async () => {
   const root = await NodeFSP.realpath(
