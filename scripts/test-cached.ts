@@ -6,6 +6,7 @@ import * as NodePath from "node:path";
 import * as NodeUtil from "node:util";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -42,15 +43,27 @@ if (![groupSize, concurrency].every((value) => Number.isSafeInteger(value) && va
 if (values.shard && positionals.length !== 1) {
   throw new Error("Sharding requires exactly one test project directory");
 }
+const gitArgs = ["ls-files", "-z", "--cached", "--others", "--exclude-standard"];
+const filter = !values.shard && positionals.length === 1 ? positionals[0] : undefined;
+if (filter && NodePath.sep === "/" && process.cwd() === root) {
+  // Only pass the first component so Git never crosses a symlink or submodule.
+  const directory = /^([\w-]{1,255})(?:\/[\w-]+)*$/.exec(filter)?.[1];
+  // Git validates these settings only when given a pathspec.
+  const env = ConfigProvider.fromEnv({ preserveEmptyStrings: true });
+  const hasPathspecSettings = ["LITERAL", "GLOB", "NOGLOB", "ICASE"].some((mode) =>
+    Effect.runSync(env.load([`GIT_${mode}_PATHSPECS`])),
+  );
+  if (directory && !hasPathspecSettings) gitArgs.push("--", directory);
+}
 const candidates = values.shard
   ? (await shardedTestFiles(NodePath.resolve(positionals[0]!), values.shard)).map((file) =>
       NodePath.relative(root, file),
     )
-  : NodeChildProcess.execFileSync(
-      "git",
-      ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-      { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-    ).split("\0");
+  : NodeChildProcess.execFileSync("git", gitArgs, {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    }).split("\0");
 const filters = positionals.map((path) => NodePath.relative(root, NodePath.resolve(path)));
 const isSelectable = (file: string) =>
   /\.(?:test|spec|story)\.[cm]?[jt]sx?$/.test(file) &&
